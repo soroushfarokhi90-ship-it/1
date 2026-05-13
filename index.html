@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>for you</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(ellipse at center, #0a0c1a 0%, #03040a 70%);
+      color: #f0eee6;
+      font-family: ui-serif, Georgia, 'Times New Roman', serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas { display: block; }
+
+    #title {
+      position: fixed; top: 36px; left: 0; right: 0;
+      text-align: center; pointer-events: none;
+      font-size: 13px; letter-spacing: 0.4em; text-transform: uppercase;
+      opacity: 0.55; transition: opacity 1.8s ease;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    #hint {
+      position: fixed; bottom: 32px; left: 0; right: 0;
+      text-align: center; pointer-events: none;
+      font-size: 11px; letter-spacing: 0.2em;
+      opacity: 0.35; transition: opacity 1.5s ease;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+
+    #overlay {
+      position: fixed; inset: 0;
+      background: rgba(3, 4, 10, 0.82);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.7s ease;
+      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+      z-index: 10; padding: 24px;
+    }
+    #overlay.open { opacity: 1; pointer-events: auto; }
+
+    #card {
+      max-width: 560px; width: 100%;
+      padding: 52px 48px;
+      background: rgba(14, 16, 28, 0.92);
+      border: 1px solid rgba(240, 238, 230, 0.12);
+      border-radius: 3px;
+      transform: translateY(12px);
+      transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+    }
+    #overlay.open #card { transform: translateY(0); }
+
+    #card-title {
+      font-size: 10px; letter-spacing: 0.35em; text-transform: uppercase;
+      opacity: 0.5; margin-bottom: 24px;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+    }
+    #card-text {
+      font-size: 17px; line-height: 1.75;
+      white-space: pre-wrap;
+    }
+    #close {
+      margin-top: 36px;
+      background: none; border: 1px solid rgba(240, 238, 230, 0.22);
+      color: inherit; padding: 9px 22px; cursor: pointer;
+      font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
+      font-family: ui-sans-serif, system-ui, sans-serif;
+      transition: border-color 0.3s, background 0.3s;
+    }
+    #close:hover {
+      border-color: rgba(240, 238, 230, 0.55);
+      background: rgba(240, 238, 230, 0.04);
+    }
+  </style>
+</head>
+<body>
+  <div id="title">for you</div>
+  <div id="hint">drag to look around · click the glowing things</div>
+
+  <div id="overlay">
+    <div id="card">
+      <div id="card-title"></div>
+      <div id="card-text"></div>
+      <button id="close">close</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // ─── EDIT THESE ──────────────────────────────────────────────────
+    // Each entry is the note she sees when she clicks that object.
+    // Rewrite them in your own voice — these are starting points.
+    const PIECES = [
+      {
+        kind: 'letter',
+        label: 'the letter',
+        color: 0xf6e7c5,
+        position: [-2.4, 0.2, 0.4],
+        text:
+`I know you asked for space, and I'm trying to be better about giving it.
+
+Going away doesn't have to mean going apart. You get to chase the thing you've been working toward — and I get to be the person who's proud of you from wherever I am.
+
+I'm not asking you to carry us by yourself. I'll show up. Calls when you want them, quiet when you need it, visits we plan together instead of ones I push for.
+
+We don't have to figure out forever tonight. Just the next month. Then the one after that.`
+      },
+      {
+        kind: 'photo',
+        label: 'us',
+        color: 0xe6a8bf,
+        position: [2.2, 0.6, -0.3],
+        text:
+`Us, before any of this got complicated.
+
+I don't want a different version of you. I don't want a different version of us. I want this one — just further along.`
+      },
+      {
+        kind: 'globe',
+        label: 'the distance',
+        color: 0x86b8d9,
+        position: [0.1, -1.5, -1.2],
+        text:
+`The distance is real. It's also just a number of hours on a plane.
+
+It isn't the thing that ends us. Only we could do that — and I'm choosing not to.`
+      },
+      {
+        kind: 'book',
+        label: 'your next chapter',
+        color: 0xb8a7e3,
+        position: [-1.6, 1.7, -1.0],
+        text:
+`Go. Become whoever you're supposed to be there.
+
+I'm not a thing you have to leave behind to do that. I'd rather watch you grow than keep you small enough to stay close.`
+      },
+      {
+        kind: 'heart',
+        label: 'if you ever wonder',
+        color: 0xff8a8a,
+        position: [1.7, -0.9, 1.5],
+        text:
+`If you ever wonder, on a bad night —
+
+yes. still. always the answer.`
+      }
+    ];
+    // ─────────────────────────────────────────────────────────────────
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x03040a, 0.035);
+
+    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
+    camera.position.set(0, 1.2, 7.5);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enablePan = false;
+    controls.minDistance = 4;
+    controls.maxDistance = 12;
+    controls.target.set(0, 0, 0);
+    controls.autoRotate = true;
+    controls.autoRotateSpeed = 0.25;
+
+    scene.add(new THREE.AmbientLight(0x8090b0, 0.35));
+    const key = new THREE.DirectionalLight(0xffe9c8, 0.75);
+    key.position.set(4, 6, 5);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x6a8cff, 0.45);
+    rim.position.set(-5, 2, -4);
+    scene.add(rim);
+
+    {
+      const N = 2800;
+      const pos = new Float32Array(N * 3);
+      for (let i = 0; i < N; i++) {
+        const r = 35 + Math.random() * 60;
+        const t = Math.random() * Math.PI * 2;
+        const p = Math.acos(2 * Math.random() - 1);
+        pos[i*3]   = r * Math.sin(p) * Math.cos(t);
+        pos[i*3+1] = r * Math.sin(p) * Math.sin(t);
+        pos[i*3+2] = r * Math.cos(p);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const m = new THREE.PointsMaterial({
+        color: 0xffffff, size: 0.12, sizeAttenuation: true,
+        transparent: true, opacity: 0.85, depthWrite: false
+      });
+      scene.add(new THREE.Points(g, m));
+    }
+
+    function makeGeometry(kind) {
+      switch (kind) {
+        case 'letter':
+          return new THREE.BoxGeometry(1.1, 0.04, 0.82);
+        case 'photo':
+          return new THREE.BoxGeometry(0.85, 1.05, 0.06);
+        case 'globe':
+          return new THREE.SphereGeometry(0.55, 48, 32);
+        case 'book':
+          return new THREE.BoxGeometry(0.85, 0.18, 0.65);
+        case 'heart': {
+          const s = new THREE.Shape();
+          s.moveTo(0.5, 0.5);
+          s.bezierCurveTo(0.5, 0.5, 0.4, 0, 0, 0);
+          s.bezierCurveTo(-0.6, 0, -0.6, 0.7, -0.6, 0.7);
+          s.bezierCurveTo(-0.6, 1.1, -0.3, 1.54, 0.5, 1.9);
+          s.bezierCurveTo(1.2, 1.54, 1.6, 1.1, 1.6, 0.7);
+          s.bezierCurveTo(1.6, 0.7, 1.6, 0, 1.0, 0);
+          s.bezierCurveTo(0.7, 0, 0.5, 0.5, 0.5, 0.5);
+          const g = new THREE.ExtrudeGeometry(s, {
+            depth: 0.22, bevelEnabled: true,
+            bevelSegments: 3, bevelSize: 0.06, bevelThickness: 0.06
+          });
+          g.center();
+          g.rotateZ(Math.PI);
+          g.scale(0.55, 0.55, 0.55);
+          return g;
+        }
+      }
+    }
+
+    const pieces = [];
+    PIECES.forEach((p, i) => {
+      const geom = makeGeometry(p.kind);
+      const mat = new THREE.MeshStandardMaterial({
+        color: p.color,
+        emissive: p.color,
+        emissiveIntensity: 0.28,
+        roughness: 0.45,
+        metalness: 0.12
+      });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(...p.position);
+      mesh.rotation.set(
+        Math.random() * 0.5 - 0.25,
+        Math.random() * Math.PI * 2,
+        Math.random() * 0.3 - 0.15
+      );
+      mesh.userData = {
+        piece: p,
+        baseY: p.position[1],
+        phase: i * 1.27,
+        baseEmissive: 0.28,
+        spin: 0.002 + Math.random() * 0.003
+      };
+
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(1.0, 24, 16),
+        new THREE.MeshBasicMaterial({
+          color: p.color, transparent: true,
+          opacity: 0.06, side: THREE.BackSide, depthWrite: false
+        })
+      );
+      mesh.add(halo);
+
+      scene.add(mesh);
+      pieces.push(mesh);
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let hovered = null;
+    let pressX = 0, pressY = 0;
+
+    const overlay = document.getElementById('overlay');
+    const cardTitle = document.getElementById('card-title');
+    const cardText = document.getElementById('card-text');
+    const closeBtn = document.getElementById('close');
+    const title = document.getElementById('title');
+    const hint = document.getElementById('hint');
+
+    function setPointer(e) {
+      const t = e.touches ? e.touches[0] : e;
+      pointer.x = (t.clientX / innerWidth) * 2 - 1;
+      pointer.y = -(t.clientY / innerHeight) * 2 + 1;
+    }
+
+    function pick() {
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pieces, false);
+      return hits[0]?.object || null;
+    }
+
+    addEventListener('pointermove', (e) => {
+      setPointer(e);
+      const obj = pick();
+      if (obj !== hovered) {
+        if (hovered) hovered.material.emissiveIntensity = hovered.userData.baseEmissive;
+        hovered = obj;
+        if (hovered) hovered.material.emissiveIntensity = 0.8;
+        renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab';
+      }
+    });
+
+    // distinguish click from drag so orbiting doesn't fire the overlay
+    addEventListener('pointerdown', (e) => { pressX = e.clientX; pressY = e.clientY; });
+    addEventListener('pointerup', (e) => {
+      const dx = e.clientX - pressX, dy = e.clientY - pressY;
+      if (dx*dx + dy*dy > 25) return;
+      setPointer(e);
+      const obj = pick();
+      if (!obj) return;
+      const p = obj.userData.piece;
+      cardTitle.textContent = p.label;
+      cardText.textContent = p.text;
+      overlay.classList.add('open');
+      controls.autoRotate = false;
+      title.style.opacity = '0';
+      hint.style.opacity = '0';
+    });
+
+    function closeOverlay() {
+      overlay.classList.remove('open');
+      controls.autoRotate = true;
+    }
+    closeBtn.addEventListener('click', closeOverlay);
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
+    addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
+
+    addEventListener('resize', () => {
+      camera.aspect = innerWidth / innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+    function loop() {
+      const t = clock.getElapsedTime();
+      pieces.forEach((m) => {
+        m.position.y = m.userData.baseY + Math.sin(t * 0.6 + m.userData.phase) * 0.13;
+        m.rotation.y += m.userData.spin;
+      });
+      controls.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
