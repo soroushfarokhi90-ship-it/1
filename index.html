@@ -1,354 +1,838 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>for you</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: radial-gradient(ellipse at center, #0a0c1a 0%, #03040a 70%);
-      color: #f0eee6;
-      font-family: ui-serif, Georgia, 'Times New Roman', serif;
-      -webkit-font-smoothing: antialiased;
-    }
-    canvas { display: block; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>for you</title>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #02030a;
+    color: #f3efe4;
+    font-family: ui-serif, Georgia, 'Times New Roman', serif;
+    -webkit-font-smoothing: antialiased;
+    user-select: none; -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  canvas#bg { display: block; position: fixed; inset: 0; z-index: 0; }
 
-    #title {
-      position: fixed; top: 36px; left: 0; right: 0;
-      text-align: center; pointer-events: none;
-      font-size: 13px; letter-spacing: 0.4em; text-transform: uppercase;
-      opacity: 0.55; transition: opacity 1.8s ease;
-      font-family: ui-sans-serif, system-ui, sans-serif;
-    }
-    #hint {
-      position: fixed; bottom: 32px; left: 0; right: 0;
-      text-align: center; pointer-events: none;
-      font-size: 11px; letter-spacing: 0.2em;
-      opacity: 0.35; transition: opacity 1.5s ease;
-      font-family: ui-sans-serif, system-ui, sans-serif;
-    }
+  /* shared text */
+  .serif { font-family: ui-serif, Georgia, serif; }
+  .sans  { font-family: ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', sans-serif; }
+  .dim   { opacity: 0.55; }
 
-    #overlay {
-      position: fixed; inset: 0;
-      background: rgba(3, 4, 10, 0.82);
-      display: flex; align-items: center; justify-content: center;
-      opacity: 0; pointer-events: none; transition: opacity 0.7s ease;
-      backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-      z-index: 10; padding: 24px;
-    }
-    #overlay.open { opacity: 1; pointer-events: auto; }
+  /* prologue cover */
+  #prologue {
+    position: fixed; inset: 0; z-index: 50;
+    background: #02030a;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column;
+    opacity: 1; transition: opacity 1.8s ease;
+    cursor: pointer;
+  }
+  #prologue.gone { opacity: 0; pointer-events: none; }
+  #prologue-line1 {
+    font-size: 38px; letter-spacing: 0.05em;
+    opacity: 0; transform: translateY(10px);
+    animation: rise 2.6s 0.6s forwards ease;
+  }
+  #prologue-line2 {
+    font-size: 18px; margin-top: 22px; opacity: 0; transform: translateY(10px);
+    animation: rise 2.6s 2.0s forwards ease; letter-spacing: 0.04em;
+  }
+  #prologue-tap {
+    position: absolute; bottom: 60px;
+    font-size: 11px; letter-spacing: 0.4em; text-transform: uppercase;
+    opacity: 0; animation: rise 2.4s 4.0s forwards ease, breathe 2.6s 6.4s infinite ease-in-out;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 0.85; transform: translateY(0); } }
+  @keyframes breathe { 0%,100% { opacity: 0.4; } 50% { opacity: 0.85; } }
 
-    #card {
-      max-width: 560px; width: 100%;
-      padding: 52px 48px;
-      background: rgba(14, 16, 28, 0.92);
-      border: 1px solid rgba(240, 238, 230, 0.12);
-      border-radius: 3px;
-      transform: translateY(12px);
-      transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-      box-shadow: 0 30px 80px rgba(0,0,0,0.6);
-    }
-    #overlay.open #card { transform: translateY(0); }
+  /* in-scene UI */
+  #ui { position: fixed; inset: 0; z-index: 5; pointer-events: none; }
+  #ui > * { pointer-events: auto; }
 
-    #card-title {
-      font-size: 10px; letter-spacing: 0.35em; text-transform: uppercase;
-      opacity: 0.5; margin-bottom: 24px;
-      font-family: ui-sans-serif, system-ui, sans-serif;
-    }
-    #card-text {
-      font-size: 17px; line-height: 1.75;
-      white-space: pre-wrap;
-    }
-    #close {
-      margin-top: 36px;
-      background: none; border: 1px solid rgba(240, 238, 230, 0.22);
-      color: inherit; padding: 9px 22px; cursor: pointer;
-      font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase;
-      font-family: ui-sans-serif, system-ui, sans-serif;
-      transition: border-color 0.3s, background 0.3s;
-    }
-    #close:hover {
-      border-color: rgba(240, 238, 230, 0.55);
-      background: rgba(240, 238, 230, 0.04);
-    }
-  </style>
+  #chapter-label {
+    position: absolute; top: 60px; left: 0; right: 0;
+    text-align: center;
+    font-size: 11px; letter-spacing: 0.45em; text-transform: uppercase;
+    opacity: 0; transition: opacity 1.6s ease;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    pointer-events: none;
+  }
+  #chapter-label.show { opacity: 0.7; }
+
+  #captions {
+    position: absolute; left: 0; right: 0; bottom: 120px;
+    display: flex; flex-direction: column; align-items: center; gap: 14px;
+    padding: 0 28px;
+    pointer-events: none;
+  }
+  .caption {
+    font-size: 17px; line-height: 1.55;
+    max-width: 580px; text-align: center;
+    opacity: 0; transform: translateY(8px);
+    transition: opacity 1.4s ease, transform 1.4s ease;
+    text-wrap: balance;
+  }
+  .caption.show { opacity: 0.88; transform: translateY(0); }
+  .caption.dim { opacity: 0; }
+  .caption.dim.show { opacity: 0.5; }
+  .caption.small { font-size: 13px; letter-spacing: 0.05em; }
+
+  #continue {
+    position: absolute; bottom: 48px; left: 50%; transform: translateX(-50%);
+    background: none; color: inherit;
+    border: 1px solid rgba(243, 239, 228, 0.28);
+    padding: 11px 26px; border-radius: 2px;
+    font-size: 10px; letter-spacing: 0.4em; text-transform: uppercase;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer;
+    opacity: 0; pointer-events: none;
+    transition: opacity 1.2s ease, border-color 0.3s, background 0.3s, transform 0.3s;
+  }
+  #continue.show { opacity: 0.9; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+  #continue:hover { border-color: rgba(243, 239, 228, 0.7); background: rgba(243, 239, 228, 0.04); }
+
+  /* letter overlay (chapter 3) */
+  #letter {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    padding: 60px 28px;
+    pointer-events: none;
+    opacity: 0; transition: opacity 1.6s ease;
+  }
+  #letter.show { opacity: 1; }
+  #letter-inner {
+    max-width: 600px;
+    font-size: 19px; line-height: 1.85;
+    text-align: left;
+  }
+  .letter-line {
+    opacity: 0; transform: translateY(6px);
+    transition: opacity 1.6s ease, transform 1.6s ease;
+    margin-bottom: 1.1em;
+  }
+  .letter-line.show { opacity: 0.92; transform: translateY(0); }
+  .letter-line.signoff { margin-top: 1.8em; opacity: 0; font-style: italic; letter-spacing: 0.05em; font-size: 16px; }
+  .letter-line.signoff.show { opacity: 0.7; }
+
+  /* final overlay (chapter 4) */
+  #final {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 26px;
+    padding: 28px; pointer-events: none;
+  }
+  .final-line {
+    font-size: 24px; letter-spacing: 0.02em; text-align: center;
+    opacity: 0; transform: translateY(10px);
+    transition: opacity 2.2s ease, transform 2.2s ease;
+    text-wrap: balance; max-width: 620px;
+  }
+  .final-line.show { opacity: 0.9; transform: translateY(0); }
+  .final-line.big { font-size: 56px; letter-spacing: 0.04em; }
+  .final-line.tiny { font-size: 13px; letter-spacing: 0.35em; text-transform: uppercase; opacity: 0; font-family: ui-sans-serif, system-ui, sans-serif; }
+  .final-line.tiny.show { opacity: 0.55; }
+
+  #again {
+    position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%);
+    background: none; color: inherit; border: none;
+    font-size: 11px; letter-spacing: 0.35em; text-transform: uppercase;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    cursor: pointer; opacity: 0;
+    transition: opacity 1.6s ease;
+  }
+  #again.show { opacity: 0.5; pointer-events: auto; }
+  #again:hover { opacity: 0.9; }
+
+  /* subtle vignette */
+  #vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.55) 100%);
+  }
+
+  @media (max-width: 540px) {
+    #prologue-line1 { font-size: 30px; }
+    .caption { font-size: 15px; }
+    #letter-inner { font-size: 16px; }
+    .final-line { font-size: 20px; }
+    .final-line.big { font-size: 38px; }
+  }
+</style>
 </head>
 <body>
-  <div id="title">for you</div>
-  <div id="hint">drag to look around · click the glowing things</div>
+  <canvas id="bg"></canvas>
+  <div id="vignette"></div>
 
-  <div id="overlay">
-    <div id="card">
-      <div id="card-title"></div>
-      <div id="card-text"></div>
-      <button id="close">close</button>
-    </div>
+  <div id="prologue">
+    <div id="prologue-line1">for you.</div>
+    <div id="prologue-line2" class="dim">take your time.</div>
+    <div id="prologue-tap">tap when ready</div>
   </div>
 
-  <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
-  <script src="https://unpkg.com/three@0.149.0/examples/js/controls/OrbitControls.js"></script>
+  <div id="ui">
+    <div id="chapter-label"></div>
+    <div id="captions"></div>
+    <button id="continue">continue</button>
 
-  <script>
-    const OrbitControls = THREE.OrbitControls;
+    <div id="letter"><div id="letter-inner"></div></div>
+
+    <div id="final"></div>
+    <button id="again">again</button>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
     // ─── EDIT THESE ──────────────────────────────────────────────────
-    // Each entry is the note she sees when she clicks that object.
-    // Rewrite them in your own voice — these are starting points.
-    const PIECES = [
-      {
-        kind: 'letter',
-        label: 'the letter',
-        color: 0xf6e7c5,
-        position: [-2.4, 0.2, 0.4],
-        text:
-`I know you asked for space, and I'm trying to be better about giving it.
-
-Going away doesn't have to mean going apart. You get to chase the thing you've been working toward — and I get to be the person who's proud of you from wherever I am.
-
-I'm not asking you to carry us by yourself. I'll show up. Calls when you want them, quiet when you need it, visits we plan together instead of ones I push for.
-
-We don't have to figure out forever tonight. Just the next month. Then the one after that.`
+    // All copy lives here. Rewrite in your own voice.
+    const COPY = {
+      sky: {
+        intro: 'three stars. find them.',
+        star1: 'the night i knew.',
+        star2: 'the night you laughed so hard at nothing.',
+        star3: 'the night you told me you were going.',
+        closing: "they're scattered. they still hold the same shape.",
       },
-      {
-        kind: 'photo',
-        label: 'us',
-        color: 0xe6a8bf,
-        position: [2.2, 0.6, -0.3],
-        text:
-`Us, before any of this got complicated.
-
-I don't want a different version of you. I don't want a different version of us. I want this one — just further along.`
+      earth: {
+        intro: 'two places. one line between them.',
+        here: "i'll be here.",
+        there: "you'll be there.",
+        closing: "the distance is a flight. not an ending.",
       },
-      {
-        kind: 'globe',
-        label: 'the distance',
-        color: 0x86b8d9,
-        position: [0.1, -1.5, -1.2],
-        text:
-`The distance is real. It's also just a number of hours on a plane.
-
-It isn't the thing that ends us. Only we could do that — and I'm choosing not to.`
+      letter: [
+        "i know you asked for space, and i'm trying to be better at giving it.",
+        "going away doesn't have to mean going apart.",
+        "you get to chase the thing you've been working toward —",
+        "and i get to be the person who's proud of you from wherever i am.",
+        "i'm not asking you to carry this by yourself.",
+        "i'll show up. calls when you want them. quiet when you need it.",
+        "visits we plan together — not ones i push for.",
+        "we don't have to figure out forever tonight.",
+        "just the next month. then the one after that.",
+      ],
+      letterSignoff: '— still yours.',
+      promise: {
+        line1: 'if you ever wonder, on a bad night —',
+        line2: 'yes.',
+        line3: 'still. always the answer.',
+        signoff: '— me.',
       },
-      {
-        kind: 'book',
-        label: 'your next chapter',
-        color: 0xb8a7e3,
-        position: [-1.6, 1.7, -1.0],
-        text:
-`Go. Become whoever you're supposed to be there.
-
-I'm not a thing you have to leave behind to do that. I'd rather watch you grow than keep you small enough to stay close.`
+      titles: {
+        sky:     'I.  the sky',
+        earth:   'II.  the distance',
+        letter:  'III.  the letter',
+        promise: 'IV.  the promise',
       },
-      {
-        kind: 'heart',
-        label: 'if you ever wonder',
-        color: 0xff8a8a,
-        position: [1.7, -0.9, 1.5],
-        text:
-`If you ever wonder, on a bad night —
-
-yes. still. always the answer.`
-      }
-    ];
+    };
     // ─────────────────────────────────────────────────────────────────
 
-    const scene = new THREE.Scene();
-    scene.fog = new THREE.FogExp2(0x03040a, 0.035);
-
-    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 200);
-    camera.position.set(0, 1.2, 7.5);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    const canvas = document.getElementById('bg');
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
-    document.body.appendChild(renderer.domElement);
+    renderer.toneMappingExposure = 1.15;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
 
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.07;
-    controls.enablePan = false;
-    controls.minDistance = 4;
-    controls.maxDistance = 12;
-    controls.target.set(0, 0, 0);
-    controls.autoRotate = true;
-    controls.autoRotateSpeed = 0.25;
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x02030a, 0.022);
 
-    scene.add(new THREE.AmbientLight(0x8090b0, 0.35));
-    const key = new THREE.DirectionalLight(0xffe9c8, 0.75);
-    key.position.set(4, 6, 5);
-    scene.add(key);
-    const rim = new THREE.DirectionalLight(0x6a8cff, 0.45);
-    rim.position.set(-5, 2, -4);
-    scene.add(rim);
+    const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 1200);
+    camera.position.set(0, 0, 8);
 
-    {
-      const N = 2800;
-      const pos = new Float32Array(N * 3);
-      for (let i = 0; i < N; i++) {
-        const r = 35 + Math.random() * 60;
-        const t = Math.random() * Math.PI * 2;
-        const p = Math.acos(2 * Math.random() - 1);
-        pos[i*3]   = r * Math.sin(p) * Math.cos(t);
-        pos[i*3+1] = r * Math.sin(p) * Math.sin(t);
-        pos[i*3+2] = r * Math.cos(p);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      const m = new THREE.PointsMaterial({
-        color: 0xffffff, size: 0.12, sizeAttenuation: true,
-        transparent: true, opacity: 0.85, depthWrite: false
-      });
-      scene.add(new THREE.Points(g, m));
-    }
-
-    function makeGeometry(kind) {
-      switch (kind) {
-        case 'letter':
-          return new THREE.BoxGeometry(1.1, 0.04, 0.82);
-        case 'photo':
-          return new THREE.BoxGeometry(0.85, 1.05, 0.06);
-        case 'globe':
-          return new THREE.SphereGeometry(0.55, 48, 32);
-        case 'book':
-          return new THREE.BoxGeometry(0.85, 0.18, 0.65);
-        case 'heart': {
-          const s = new THREE.Shape();
-          s.moveTo(0.5, 0.5);
-          s.bezierCurveTo(0.5, 0.5, 0.4, 0, 0, 0);
-          s.bezierCurveTo(-0.6, 0, -0.6, 0.7, -0.6, 0.7);
-          s.bezierCurveTo(-0.6, 1.1, -0.3, 1.54, 0.5, 1.9);
-          s.bezierCurveTo(1.2, 1.54, 1.6, 1.1, 1.6, 0.7);
-          s.bezierCurveTo(1.6, 0.7, 1.6, 0, 1.0, 0);
-          s.bezierCurveTo(0.7, 0, 0.5, 0.5, 0.5, 0.5);
-          const g = new THREE.ExtrudeGeometry(s, {
-            depth: 0.22, bevelEnabled: true,
-            bevelSegments: 3, bevelSize: 0.06, bevelThickness: 0.06
-          });
-          g.center();
-          g.rotateZ(Math.PI);
-          g.scale(0.55, 0.55, 0.55);
-          return g;
-        }
-      }
-    }
-
-    const pieces = [];
-    PIECES.forEach((p, i) => {
-      const geom = makeGeometry(p.kind);
-      const mat = new THREE.MeshStandardMaterial({
-        color: p.color,
-        emissive: p.color,
-        emissiveIntensity: 0.28,
-        roughness: 0.45,
-        metalness: 0.12
-      });
-      const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.set(...p.position);
-      mesh.rotation.set(
-        Math.random() * 0.5 - 0.25,
-        Math.random() * Math.PI * 2,
-        Math.random() * 0.3 - 0.15
-      );
-      mesh.userData = {
-        piece: p,
-        baseY: p.position[1],
-        phase: i * 1.27,
-        baseEmissive: 0.28,
-        spin: 0.002 + Math.random() * 0.003
-      };
-
-      const halo = new THREE.Mesh(
-        new THREE.SphereGeometry(1.0, 24, 16),
-        new THREE.MeshBasicMaterial({
-          color: p.color, transparent: true,
-          opacity: 0.06, side: THREE.BackSide, depthWrite: false
-        })
-      );
-      mesh.add(halo);
-
-      scene.add(mesh);
-      pieces.push(mesh);
-    });
-
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let hovered = null;
-    let pressX = 0, pressY = 0;
-
-    const overlay = document.getElementById('overlay');
-    const cardTitle = document.getElementById('card-title');
-    const cardText = document.getElementById('card-text');
-    const closeBtn = document.getElementById('close');
-    const title = document.getElementById('title');
-    const hint = document.getElementById('hint');
-
-    function setPointer(e) {
-      const t = e.touches ? e.touches[0] : e;
-      pointer.x = (t.clientX / innerWidth) * 2 - 1;
-      pointer.y = -(t.clientY / innerHeight) * 2 + 1;
-    }
-
-    function pick() {
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(pieces, false);
-      return hits[0]?.object || null;
-    }
-
-    addEventListener('pointermove', (e) => {
-      setPointer(e);
-      const obj = pick();
-      if (obj !== hovered) {
-        if (hovered) hovered.material.emissiveIntensity = hovered.userData.baseEmissive;
-        hovered = obj;
-        if (hovered) hovered.material.emissiveIntensity = 0.8;
-        renderer.domElement.style.cursor = hovered ? 'pointer' : 'grab';
-      }
-    });
-
-    // distinguish click from drag so orbiting doesn't fire the overlay
-    addEventListener('pointerdown', (e) => { pressX = e.clientX; pressY = e.clientY; });
-    addEventListener('pointerup', (e) => {
-      const dx = e.clientX - pressX, dy = e.clientY - pressY;
-      if (dx*dx + dy*dy > 25) return;
-      setPointer(e);
-      const obj = pick();
-      if (!obj) return;
-      const p = obj.userData.piece;
-      cardTitle.textContent = p.label;
-      cardText.textContent = p.text;
-      overlay.classList.add('open');
-      controls.autoRotate = false;
-      title.style.opacity = '0';
-      hint.style.opacity = '0';
-    });
-
-    function closeOverlay() {
-      overlay.classList.remove('open');
-      controls.autoRotate = true;
-    }
-    closeBtn.addEventListener('click', closeOverlay);
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeOverlay(); });
-    addEventListener('keydown', (e) => { if (e.key === 'Escape') closeOverlay(); });
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.85, 0.55, 0.0);
+    composer.addPass(bloom);
 
     addEventListener('resize', () => {
       camera.aspect = innerWidth / innerHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(innerWidth, innerHeight);
+      composer.setSize(innerWidth, innerHeight);
     });
 
+    // lights
+    scene.add(new THREE.AmbientLight(0x8a9ec0, 0.45));
+    const keyLight = new THREE.DirectionalLight(0xffe9c8, 0.85);
+    keyLight.position.set(5, 6, 5); scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x7090ff, 0.5);
+    rimLight.position.set(-6, 2, -4); scene.add(rimLight);
+
+    // persistent starfield (always on)
+    (() => {
+      const N = 3800;
+      const pos = new Float32Array(N * 3);
+      const col = new Float32Array(N * 3);
+      const c1 = new THREE.Color(0xffffff), c2 = new THREE.Color(0xffe6b8), c3 = new THREE.Color(0xb8d4ff);
+      for (let i = 0; i < N; i++) {
+        const r = 70 + Math.random() * 120;
+        const t = Math.random() * Math.PI * 2;
+        const p = Math.acos(2 * Math.random() - 1);
+        pos[i*3]   = r * Math.sin(p) * Math.cos(t);
+        pos[i*3+1] = r * Math.sin(p) * Math.sin(t);
+        pos[i*3+2] = r * Math.cos(p);
+        const pick = Math.random();
+        const c = pick < 0.7 ? c1 : (pick < 0.9 ? c2 : c3);
+        col[i*3]=c.r; col[i*3+1]=c.g; col[i*3+2]=c.b;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      const m = new THREE.PointsMaterial({
+        size: 0.18, sizeAttenuation: true,
+        vertexColors: true,
+        transparent: true, opacity: 0.85, depthWrite: false
+      });
+      scene.add(new THREE.Points(g, m));
+    })();
+
+    // dust particles (closer, drifting)
+    const dust = (() => {
+      const N = 220;
+      const pos = new Float32Array(N * 3);
+      const seed = new Float32Array(N);
+      for (let i = 0; i < N; i++) {
+        pos[i*3]   = (Math.random() - 0.5) * 18;
+        pos[i*3+1] = (Math.random() - 0.5) * 12;
+        pos[i*3+2] = (Math.random() - 0.5) * 14;
+        seed[i] = Math.random() * Math.PI * 2;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const m = new THREE.PointsMaterial({
+        color: 0xfff0c4, size: 0.07, sizeAttenuation: true,
+        transparent: true, opacity: 0.6, depthWrite: false
+      });
+      const points = new THREE.Points(g, m);
+      points.userData = { seed };
+      scene.add(points);
+      return points;
+    })();
+
+    // ── helpers ──
     const clock = new THREE.Clock();
+    const easeInOut = (t) => t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+    const tweens = [];
+    function tween({ from, to, dur, delay = 0, ease = easeInOut, onUpdate, onDone }) {
+      tweens.push({ from, to, dur, ease, onUpdate, onDone, t0: clock.getElapsedTime() + delay });
+    }
+    function updateTweens(now) {
+      for (let i = tweens.length - 1; i >= 0; i--) {
+        const tw = tweens[i];
+        if (now < tw.t0) continue;
+        const u = Math.min(1, (now - tw.t0) / tw.dur);
+        tw.onUpdate?.(tw.from + (tw.to - tw.from) * tw.ease(u));
+        if (u >= 1) { tweens.splice(i, 1); tw.onDone?.(); }
+      }
+    }
+
+    // camera tween (position + lookAt)
+    const camTweens = [];
+    const lookAt = new THREE.Vector3(0, 0, 0);
+    function moveCameraTo(pos, look, dur = 2.5, delay = 0) {
+      camTweens.push({
+        fromPos: camera.position.clone(), toPos: pos.clone(),
+        fromLook: lookAt.clone(), toLook: look.clone(),
+        dur, t0: clock.getElapsedTime() + delay,
+      });
+    }
+    function updateCam(now) {
+      for (let i = camTweens.length - 1; i >= 0; i--) {
+        const tw = camTweens[i];
+        if (now < tw.t0) continue;
+        const u = Math.min(1, (now - tw.t0) / tw.dur);
+        const k = easeInOut(u);
+        camera.position.lerpVectors(tw.fromPos, tw.toPos, k);
+        lookAt.lerpVectors(tw.fromLook, tw.toLook, k);
+        camera.lookAt(lookAt);
+        if (u >= 1) camTweens.splice(i, 1);
+      }
+    }
+
+    // ── UI helpers ──
+    const ui = {
+      chapterLabel: document.getElementById('chapter-label'),
+      captions: document.getElementById('captions'),
+      continueBtn: document.getElementById('continue'),
+      letter: document.getElementById('letter'),
+      letterInner: document.getElementById('letter-inner'),
+      final: document.getElementById('final'),
+      again: document.getElementById('again'),
+    };
+
+    function showChapterTitle(text, holdSec = 4.5) {
+      ui.chapterLabel.textContent = text;
+      ui.chapterLabel.classList.add('show');
+      setTimeout(() => ui.chapterLabel.classList.remove('show'), holdSec * 1000);
+    }
+
+    function addCaption(text, { dim = false, small = false } = {}) {
+      const el = document.createElement('div');
+      el.className = 'caption' + (dim ? ' dim' : '') + (small ? ' small' : '');
+      el.textContent = text;
+      ui.captions.appendChild(el);
+      requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('show')));
+      return el;
+    }
+    function clearCaptions() {
+      [...ui.captions.children].forEach(el => {
+        el.classList.remove('show');
+        setTimeout(() => el.remove(), 1400);
+      });
+    }
+    function showContinue(label = 'continue', cb) {
+      ui.continueBtn.textContent = label;
+      ui.continueBtn.classList.add('show');
+      ui.continueBtn.onclick = () => {
+        ui.continueBtn.classList.remove('show');
+        ui.continueBtn.onclick = null;
+        cb?.();
+      };
+    }
+    function hideContinue() {
+      ui.continueBtn.classList.remove('show');
+      ui.continueBtn.onclick = null;
+    }
+
+    // ── raycaster / interaction ──
+    const ray = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+    let clickables = [];
+    const handlers = new Map();
+    function addClickable(mesh, handler) { clickables.push(mesh); handlers.set(mesh, handler); }
+    function clearClickables() { clickables = []; handlers.clear(); document.body.style.cursor = ''; }
+
+    function pickAt(x, y) {
+      ptr.x = (x / innerWidth) * 2 - 1;
+      ptr.y = -(y / innerHeight) * 2 + 1;
+      ray.setFromCamera(ptr, camera);
+      const hits = ray.intersectObjects(clickables, true);
+      if (!hits.length) return null;
+      let o = hits[0].object;
+      while (o && !handlers.has(o)) o = o.parent;
+      return o;
+    }
+    addEventListener('pointermove', (e) => {
+      const o = pickAt(e.clientX, e.clientY);
+      document.body.style.cursor = o ? 'pointer' : '';
+    });
+    let pX = 0, pY = 0;
+    addEventListener('pointerdown', e => { pX = e.clientX; pY = e.clientY; });
+    addEventListener('pointerup', e => {
+      const dx = e.clientX - pX, dy = e.clientY - pY;
+      if (dx*dx + dy*dy > 40) return;
+      const o = pickAt(e.clientX, e.clientY);
+      if (o) handlers.get(o)();
+    });
+
+    // ── object factories ──
+    function makeStar(color = 0xfff4d6, size = 0.22) {
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(size, 24, 16),
+        new THREE.MeshBasicMaterial({ color })
+      );
+      const halo = new THREE.Mesh(
+        new THREE.SphereGeometry(size * 3.2, 24, 16),
+        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.15, side: THREE.BackSide, depthWrite: false })
+      );
+      core.add(halo);
+      core.userData.halo = halo;
+      core.userData.baseSize = size;
+      return core;
+    }
+    function makeLineBetween(a, b, color = 0xfff4d6) {
+      const g = new THREE.BufferGeometry().setFromPoints([a.clone(), b.clone()]);
+      const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0 });
+      return new THREE.Line(g, m);
+    }
+    function makeEarth() {
+      const grp = new THREE.Group();
+      const land = new THREE.Mesh(
+        new THREE.SphereGeometry(1.4, 64, 48),
+        new THREE.MeshStandardMaterial({
+          color: 0x274868, emissive: 0x0a1830, roughness: 0.7, metalness: 0.1
+        })
+      );
+      const atmos = new THREE.Mesh(
+        new THREE.SphereGeometry(1.5, 48, 32),
+        new THREE.MeshBasicMaterial({
+          color: 0x5fa9ff, transparent: true, opacity: 0.18,
+          side: THREE.BackSide, depthWrite: false
+        })
+      );
+      grp.add(land); grp.add(atmos);
+      // sprinkle "continent" dots
+      for (let i = 0; i < 220; i++) {
+        const r = 1.405;
+        const u = Math.random(), v = Math.random();
+        const t = 2 * Math.PI * u, p = Math.acos(2 * v - 1);
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.025 + Math.random() * 0.02, 6, 6),
+          new THREE.MeshBasicMaterial({ color: 0x88c6a0, transparent: true, opacity: 0.55 })
+        );
+        dot.position.set(r * Math.sin(p) * Math.cos(t), r * Math.sin(p) * Math.sin(t), r * Math.cos(p));
+        land.add(dot);
+      }
+      grp.userData.land = land;
+      return grp;
+    }
+    function makeLetter() {
+      const g = new THREE.PlaneGeometry(2.2, 1.5, 8, 5);
+      const m = new THREE.MeshStandardMaterial({
+        color: 0xf6e7c5, emissive: 0xf6e7c5, emissiveIntensity: 0.15,
+        roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(g, m);
+      // a fold crease — slight z displacement on middle column
+      const pos = g.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        if (Math.abs(x) < 0.05) pos.setZ(i, -0.02);
+      }
+      pos.needsUpdate = true;
+      g.computeVertexNormals();
+      return mesh;
+    }
+    function makeArc(a, b, height = 0.6, segments = 64, color = 0xfff4d6) {
+      const mid = a.clone().add(b).multiplyScalar(0.5).normalize().multiplyScalar(a.length() + height);
+      const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+      const pts = curve.getPoints(segments);
+      const g = new THREE.BufferGeometry().setFromPoints(pts);
+      const m = new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0 });
+      return { line: new THREE.Line(g, m), curve };
+    }
+
+    // ── chapter state ──
+    const chapterGroup = new THREE.Group();
+    scene.add(chapterGroup);
+    let currentChapter = null;
+    function clearChapter() {
+      while (chapterGroup.children.length) {
+        const c = chapterGroup.children.pop();
+        c.traverse?.(o => {
+          if (o.geometry) o.geometry.dispose?.();
+          if (o.material) {
+            if (Array.isArray(o.material)) o.material.forEach(m => m.dispose?.());
+            else o.material.dispose?.();
+          }
+        });
+      }
+      clearClickables();
+      clearCaptions();
+      hideContinue();
+    }
+
+    // ── CHAPTER 1: SKY ──
+    function chapterSky() {
+      clearChapter();
+      currentChapter = { update: null };
+      moveCameraTo(new THREE.Vector3(0, 0, 7), new THREE.Vector3(0, 0, 0), 2.5);
+      setTimeout(() => showChapterTitle(COPY.titles.sky, 5), 600);
+      setTimeout(() => addCaption(COPY.sky.intro, { dim: true, small: true }), 2200);
+
+      const positions = [
+        new THREE.Vector3(-2.6, 1.1, -0.5),
+        new THREE.Vector3(2.4, 0.6, 0.4),
+        new THREE.Vector3(0.1, -1.6, -0.8),
+      ];
+      const lines = [COPY.sky.star1, COPY.sky.star2, COPY.sky.star3];
+      const stars = positions.map((p, i) => {
+        const s = makeStar(0xfff4d6, 0.22);
+        s.position.copy(p);
+        s.scale.setScalar(0.6);
+        s.userData.phase = i * 1.3;
+        s.userData.found = false;
+        chapterGroup.add(s);
+        addClickable(s, () => {
+          if (s.userData.found) return;
+          s.userData.found = true;
+          tween({ from: 0.6, to: 1.4, dur: 1.0, onUpdate: v => s.scale.setScalar(v) });
+          tween({ from: 0.15, to: 0.45, dur: 1.0,
+            onUpdate: v => s.userData.halo.material.opacity = v });
+          addCaption(lines[i]);
+          found++;
+          if (found === 3) setTimeout(connectStars, 2200);
+        });
+        return s;
+      });
+
+      let found = 0;
+      function connectStars() {
+        clearCaptions();
+        const pairs = [[0,1],[1,2],[2,0]];
+        pairs.forEach(([a,b], idx) => {
+          const line = makeLineBetween(positions[a], positions[b], 0xfff4d6);
+          chapterGroup.add(line);
+          tween({
+            from: 0, to: 0.5, dur: 1.6, delay: idx * 0.4,
+            onUpdate: v => line.material.opacity = v,
+          });
+        });
+        setTimeout(() => {
+          addCaption(COPY.sky.closing);
+          setTimeout(() => showContinue('continue', chapterEarth), 3200);
+        }, 2400);
+      }
+
+      currentChapter.update = (t) => {
+        stars.forEach(s => {
+          const pulse = 1 + Math.sin(t * 2.0 + s.userData.phase) * 0.18;
+          if (!s.userData.found) s.userData.halo.scale.setScalar(pulse);
+        });
+      };
+    }
+
+    // ── CHAPTER 2: EARTH ──
+    function chapterEarth() {
+      clearChapter();
+      currentChapter = { update: null };
+
+      const earth = makeEarth();
+      earth.position.set(0, 0, 0);
+      earth.scale.setScalar(0.001);
+      chapterGroup.add(earth);
+      tween({ from: 0.001, to: 1.0, dur: 2.5, ease: easeOut,
+        onUpdate: v => earth.scale.setScalar(v) });
+
+      moveCameraTo(new THREE.Vector3(0, 0.5, 5.5), new THREE.Vector3(0, 0, 0), 3.0);
+      setTimeout(() => showChapterTitle(COPY.titles.earth, 5), 600);
+      setTimeout(() => addCaption(COPY.earth.intro, { dim: true, small: true }), 2400);
+
+      // two dots — "here" and "there"
+      const here  = new THREE.Vector3(-0.9, 0.7, 1.05).normalize().multiplyScalar(1.42);
+      const there = new THREE.Vector3(1.05, 0.4, -0.6).normalize().multiplyScalar(1.42);
+      const places = [
+        { pos: here,  color: 0xff9d6a, text: COPY.earth.here,  name: 'here' },
+        { pos: there, color: 0xa6c8ff, text: COPY.earth.there, name: 'there' },
+      ];
+      let pickedHere = false, pickedThere = false;
+
+      const dotMarkers = places.map(p => {
+        const dot = makeStar(p.color, 0.07);
+        dot.position.copy(p.pos);
+        earth.add(dot);
+        addClickable(dot, () => {
+          if (p.name === 'here' && pickedHere) return;
+          if (p.name === 'there' && pickedThere) return;
+          if (p.name === 'here') pickedHere = true; else pickedThere = true;
+          tween({ from: dot.scale.x, to: 1.6, dur: 0.8, onUpdate: v => dot.scale.setScalar(v) });
+          addCaption(p.text);
+          if (pickedHere && pickedThere) setTimeout(drawArc, 1800);
+        });
+        return dot;
+      });
+
+      function drawArc() {
+        clearCaptions();
+        const { line, curve } = makeArc(here, there, 0.7, 80, 0xfff4d6);
+        earth.add(line);
+        tween({ from: 0, to: 0.55, dur: 2.0, onUpdate: v => line.material.opacity = v });
+
+        // a tiny "plane" / message that travels the arc, repeating
+        const traveler = new THREE.Mesh(
+          new THREE.SphereGeometry(0.04, 12, 8),
+          new THREE.MeshBasicMaterial({ color: 0xfff4d6 })
+        );
+        earth.add(traveler);
+        currentChapter.traveler = { mesh: traveler, curve, t0: clock.getElapsedTime() };
+
+        setTimeout(() => {
+          addCaption(COPY.earth.closing);
+          setTimeout(() => showContinue('continue', chapterLetter), 3200);
+        }, 2400);
+      }
+
+      currentChapter.update = (t) => {
+        earth.userData.land.rotation.y += 0.0025;
+        if (currentChapter.traveler) {
+          const { mesh, curve, t0 } = currentChapter.traveler;
+          const u = ((t - t0) / 6) % 1;
+          mesh.position.copy(curve.getPoint(u));
+        }
+      };
+    }
+
+    // ── CHAPTER 3: LETTER ──
+    function chapterLetter() {
+      clearChapter();
+      currentChapter = { update: null };
+
+      // shrink anything residual; reposition camera
+      moveCameraTo(new THREE.Vector3(0, 0, 5.5), new THREE.Vector3(0, 0, 0), 2.4);
+      setTimeout(() => showChapterTitle(COPY.titles.letter, 5), 600);
+
+      const letter = makeLetter();
+      letter.scale.setScalar(0.001);
+      letter.rotation.set(-0.15, 0.25, 0.05);
+      chapterGroup.add(letter);
+      tween({ from: 0.001, to: 1.0, dur: 2.0, ease: easeOut,
+        onUpdate: v => letter.scale.setScalar(v) });
+
+      let opened = false;
+      addClickable(letter, () => {
+        if (opened) return;
+        opened = true;
+        // unfold-ish: rotate flat and dim
+        tween({ from: letter.rotation.x, to: 0, dur: 1.5, onUpdate: v => letter.rotation.x = v });
+        tween({ from: letter.rotation.y, to: 0, dur: 1.5, onUpdate: v => letter.rotation.y = v });
+        tween({ from: 1.0, to: 0.0, dur: 1.4, delay: 0.6,
+          onUpdate: v => letter.material.opacity = v,
+          onDone: revealText });
+        letter.material.transparent = true;
+        // camera drifts in
+        moveCameraTo(new THREE.Vector3(0, 0, 4.6), new THREE.Vector3(0, 0, 0), 1.8);
+      });
+
+      setTimeout(() => addCaption('tap the letter', { dim: true, small: true }), 2400);
+
+      function revealText() {
+        clearCaptions();
+        ui.letterInner.innerHTML = '';
+        COPY.letter.forEach((line, i) => {
+          const el = document.createElement('div');
+          el.className = 'letter-line';
+          el.textContent = line;
+          ui.letterInner.appendChild(el);
+          setTimeout(() => el.classList.add('show'), i * 1800 + 400);
+        });
+        const sig = document.createElement('div');
+        sig.className = 'letter-line signoff';
+        sig.textContent = COPY.letterSignoff;
+        ui.letterInner.appendChild(sig);
+        const total = COPY.letter.length * 1800 + 1600;
+        setTimeout(() => sig.classList.add('show'), total);
+        ui.letter.classList.add('show');
+        setTimeout(() => showContinue('continue', chapterPromise), total + 3000);
+      }
+
+      currentChapter.cleanup = () => {
+        ui.letter.classList.remove('show');
+        setTimeout(() => { ui.letterInner.innerHTML = ''; }, 1600);
+      };
+    }
+
+    // ── CHAPTER 4: PROMISE ──
+    function chapterPromise() {
+      currentChapter?.cleanup?.();
+      clearChapter();
+      currentChapter = { update: null };
+
+      moveCameraTo(new THREE.Vector3(0, 0, 6), new THREE.Vector3(0, 0, 0), 2.5);
+      setTimeout(() => showChapterTitle(COPY.titles.promise, 5), 600);
+
+      // swarm of glowing motes orbiting the camera
+      const N = 70;
+      const motes = new THREE.Group();
+      const orbits = [];
+      for (let i = 0; i < N; i++) {
+        const m = makeStar(0xffe1c0, 0.05 + Math.random() * 0.05);
+        const r = 2 + Math.random() * 3.5;
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        const speed = 0.05 + Math.random() * 0.12;
+        orbits.push({ mesh: m, r, theta, phi, speed, phase: Math.random() * Math.PI * 2 });
+        motes.add(m);
+      }
+      chapterGroup.add(motes);
+      tween({ from: 0, to: 1, dur: 2.5, onUpdate: v => motes.scale.setScalar(v) });
+
+      currentChapter.update = (t) => {
+        orbits.forEach(o => {
+          o.theta += o.speed * 0.01;
+          const cy = Math.sin(t * 0.5 + o.phase) * 0.3;
+          o.mesh.position.set(
+            o.r * Math.sin(o.phi) * Math.cos(o.theta),
+            o.r * Math.cos(o.phi) + cy,
+            o.r * Math.sin(o.phi) * Math.sin(o.theta),
+          );
+          o.mesh.userData.halo.scale.setScalar(1 + Math.sin(t * 2 + o.phase) * 0.3);
+        });
+      };
+
+      // reveal final lines
+      ui.final.innerHTML = '';
+      const lines = [
+        { text: COPY.promise.line1, cls: '' },
+        { text: COPY.promise.line2, cls: 'big' },
+        { text: COPY.promise.line3, cls: '' },
+        { text: COPY.promise.signoff, cls: 'tiny' },
+      ];
+      const delays = [2600, 5600, 8400, 13000];
+      lines.forEach((l, i) => {
+        const el = document.createElement('div');
+        el.className = 'final-line ' + l.cls;
+        el.textContent = l.text;
+        ui.final.appendChild(el);
+        setTimeout(() => el.classList.add('show'), delays[i]);
+      });
+      setTimeout(() => ui.again.classList.add('show'), 17000);
+    }
+
+    ui.again.onclick = () => {
+      ui.again.classList.remove('show');
+      ui.final.innerHTML = '';
+      setTimeout(() => chapterSky(), 1200);
+    };
+
+    // ── prologue → start ──
+    const prologue = document.getElementById('prologue');
+    let started = false;
+    function start() {
+      if (started) return;
+      started = true;
+      prologue.classList.add('gone');
+      setTimeout(() => prologue.remove(), 2000);
+      setTimeout(() => chapterSky(), 1400);
+    }
+    prologue.addEventListener('click', start);
+    prologue.addEventListener('touchend', start);
+
+    // ── main loop ──
     function loop() {
       const t = clock.getElapsedTime();
-      pieces.forEach((m) => {
-        m.position.y = m.userData.baseY + Math.sin(t * 0.6 + m.userData.phase) * 0.13;
-        m.rotation.y += m.userData.spin;
-      });
-      controls.update();
-      renderer.render(scene, camera);
+      const now = t;
+      updateTweens(now);
+      updateCam(now);
+
+      // global slow camera drift adds life when no cam tween is active
+      if (camTweens.length === 0) {
+        const drift = 0.04;
+        camera.position.x += Math.sin(t * 0.13) * drift * 0.01;
+        camera.position.y += Math.cos(t * 0.17) * drift * 0.01;
+        camera.lookAt(lookAt);
+      }
+
+      // dust drift
+      const dpos = dust.geometry.attributes.position;
+      const ds = dust.userData.seed;
+      for (let i = 0; i < ds.length; i++) {
+        const i3 = i * 3;
+        dpos.array[i3 + 1] += Math.sin(t * 0.4 + ds[i]) * 0.0008;
+        dpos.array[i3] += Math.cos(t * 0.3 + ds[i]) * 0.0006;
+      }
+      dpos.needsUpdate = true;
+
+      currentChapter?.update?.(t);
+
+      composer.render();
       requestAnimationFrame(loop);
     }
     loop();
