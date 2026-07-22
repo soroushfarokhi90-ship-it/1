@@ -110,9 +110,10 @@ thing in the whole ad), the work-free guarantee, and the disqualifier close.
 *Job: prove the deep story isn't a fluke. Two lines max, then the punchline.*
 
 **5A — Standard stack (use after 4A):**
-> Michigan's Flooring: seventy-dollar appointments with real homeowners, first two weeks.
-> MC Flooring and Tile: fifteen hundred in, twenty-two thousand out, six weeks. Different
-> companies. Different states. Same machine.
+> Michigan's Flooring? Also already closing deals within their first two weeks — at a
+> steady seventy-dollar cost per appointment. And MC Flooring and Tile came on six weeks
+> ago — fifteen hundred in spend, twenty-two thousand in jobs already, plus a full Google
+> presence, website, the works. Different companies. Different states. Same machine.
 
 **5B — Numbers only (fast cut):**
 > Seventy-dollar appointments in Michigan. Fifteen hundred into twenty-two thousand in six
@@ -237,9 +238,10 @@ Bold = the pairing that matters most for that hook. Rules of thumb:
 > appointment, steady — and last month they turned nine hundred in ad spend into twenty-seven
 > THOUSAND in closed jobs. Ask them yourself.
 >
-> Michigan's Flooring: seventy-dollar appointments with real homeowners, first two weeks.
-> MC Flooring and Tile: fifteen hundred in, twenty-two thousand out, six weeks. Different
-> companies. Different states. Same machine.
+> Michigan's Flooring? Also already closing deals within their first two weeks — at a
+> steady seventy-dollar cost per appointment. And MC Flooring and Tile came on six weeks
+> ago — fifteen hundred in spend, twenty-two thousand in jobs already, plus a full Google
+> presence, website, the works. Different companies. Different states. Same machine.
 >
 > Here's why your current stuff can't do this. Angi sells the same homeowner to five
 > companies and calls it a lead. That's not a lead — that's an auction, and you're paying
