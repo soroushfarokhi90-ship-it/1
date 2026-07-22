@@ -69,8 +69,8 @@ thing in the whole ad), the work-free guarantee, and the disqualifier close.
 > Three things happen. One — we build custom video ads for YOUR company, like the one you're
 > watching, and run them to homeowners in your area. Two — every homeowner answers for their
 > budget, their timeline, and their project before they can book anything. Three — the ones
-> who pass land straight on your calendar as estimates. Not names on a spreadsheet.
-> Appointments. For 90 days, that's our job, and we don't let go of the account until it's
+> who pass land straight on your calendar. Because we don't send leads — we send booked
+> appointments that are ready to close. For 90 days, that's our job, and we don't let go of the account until it's
 > working.
 
 **3C — The anti-lead:**
@@ -227,8 +227,8 @@ Bold = the pairing that matters most for that hook. Rules of thumb:
 > Three things happen. One — we build custom video ads for YOUR company, like the one you're
 > watching, and run them to homeowners in your area. Two — every homeowner answers for their
 > budget, their timeline, and their project before they can book anything. Three — the ones
-> who pass land straight on your calendar as estimates. Not names on a spreadsheet.
-> Appointments. For 90 days, that's our job, and we don't let go of the account until it's
+> who pass land straight on your calendar. Because we don't send leads — we send booked
+> appointments that are ready to close. For 90 days, that's our job, and we don't let go of the account until it's
 > working.
 >
 > Don't take my word for it — look at Floorworks in Joplin. They started slow. Slow enough
@@ -269,8 +269,8 @@ Bold = the pairing that matters most for that hook. Rules of thumb:
 > Three things happen. One — we build custom video ads for YOUR company, like the one you're
 > watching, and run them to homeowners in your area. Two — every homeowner answers for their
 > budget, their timeline, and their project before they can book anything. Three — the ones
-> who pass land straight on your calendar as estimates. Not names on a spreadsheet.
-> Appointments. For 90 days, that's our job, and we don't let go of the account until it's
+> who pass land straight on your calendar. Because we don't send leads — we send booked
+> appointments that are ready to close. For 90 days, that's our job, and we don't let go of the account until it's
 > working.
 >
 > Take Floorworks in Joplin. They started slow. Slow enough they were convinced their market
